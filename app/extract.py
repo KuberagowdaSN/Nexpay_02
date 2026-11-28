@@ -1,11 +1,12 @@
 import io
 import re
+import numpy as np
 from datetime import date
 from typing import Optional
 
 from pydantic import BaseModel, Field
 
-TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+
 
 
 class ExtractionError(Exception):
@@ -142,30 +143,31 @@ def extract_from_text(sms: str) -> Extracted:
     return _extract(sms)
 
 
+_reader = None
+
+
+def _get_reader():
+    # Loads the EasyOCR model once, then reuses it for every upload
+    global _reader
+    if _reader is None:
+        import easyocr
+        _reader = easyocr.Reader(["en"], gpu=False)
+    return _reader
+
+
 def extract_from_image(image_bytes: bytes, media_type: str) -> Extracted:
     try:
-        import pytesseract
-        from PIL import Image, ImageOps
+        from PIL import Image
+        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        lines = _get_reader().readtext(np.array(image), detail=0)
     except ImportError:
         raise ExtractionError(
             "Screenshot reading is not set up yet. Paste the SMS text, or fill in the form."
         )
-
-    pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
-
-    try:
-        image = Image.open(io.BytesIO(image_bytes)).convert("L")
-        # Bigger and black-and-white text is read much better by Tesseract
-        image = image.resize((image.width * 2, image.height * 2))
-        image = ImageOps.autocontrast(image)
-        text = pytesseract.image_to_string(image)
-    except pytesseract.TesseractNotFoundError:
-        raise ExtractionError(
-            "Tesseract is not installed on this laptop. Paste the SMS text, or fill in the form."
-        )
     except Exception:
         raise ExtractionError("Could not read this image. Try a clearer screenshot, or paste the SMS text.")
 
+    text = "\n".join(lines)
     if not text.strip():
         raise ExtractionError("No text was found in the image. Try a clearer screenshot, or paste the SMS text.")
     return _extract(text)

@@ -4,3 +4,7 @@ pytest
 httpx
 anthropic 
 python-multipart
+easyocr
+numpy
+pillow
+
