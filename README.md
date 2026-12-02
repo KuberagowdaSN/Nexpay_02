@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # NEX PAY – Complaint Sending Module
 
 A React-based frontend module designed to help users access their bank's official complaint channels and submit complaints through email, customer helplines, and grievance portals.
@@ -67,3 +68,7 @@ NexPay complaint/
 ├── package-lock.json
 ├── vite.config.js
 └── README.md
+=======
+# Nexpay_02
+hello
+>>>>>>> 11bfb16af69947b4c74a99b6c1966a3f7f24964d
